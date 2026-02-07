@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendation Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --dark: #1f2937;
+            --dark-light: #374151;
+            --light: #f9fafb;
+            --border: #e5e7eb;
+            --text: #111827;
+            --text-muted: #6b7280;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+            min-height: 100vh;
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            font-weight: 400;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: var(--light);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            padding: 0 20px;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            min-width: 160px;
+            padding: 20px 24px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            position: relative;
+            white-space: nowrap;
+        }
+        
+        .nav-tab.active {
+            color: var(--primary);
+        }
+        
+        .nav-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--primary);
+        }
+        
+        .nav-tab:hover {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: var(--dark);
+            font-weight: 700;
+        }
+        
+        h2 + p {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+        
+        h3 {
+            font-size: 1.3rem;
+            color: var(--dark);
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--dark-light);
+            font-size: 0.95rem;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: white;
+            color: var(--text);
+        }
+        
+        input::placeholder, textarea::placeholder {
+            color: var(--text-muted);
+        }
+        
+        input:hover, select:hover, textarea:hover {
+            border-color: var(--primary-light);
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: white;
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 30px;
+        }
+        
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-light);
+        }
+        
+        .card h3 {
+            color: var(--dark);
+            margin-bottom: 15px;
+            margin-top: 0;
+            font-size: 1.1rem;
+        }
+        
+        .card h4 {
+            color: var(--dark);
+            margin-bottom: 12px;
+            font-size: 1rem;
+        }
+        
+        .card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .metric {
+            display: inline-block;
+            background: var(--light);
+            padding: 8px 14px;
+            border-radius: 6px;
+            margin: 6px 6px 6px 0;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+            font-weight: 500;
+        }
+        
+        .metric-value {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.3rem;
+            display: block;
+            margin-top: 8px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status.active {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+        
+        .status.completed {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary);
+        }
+        
+        .alert {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+        
+        .alert.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .alert.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .spinner {
+            border: 4px solid var(--light);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .recommendation-item {
+            background: white;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        
+        .recommendation-item:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .recommendation-item h4 {
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+        
+        .recommendation-item p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+        
+        .recommendation-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        
+        .recommendation-buttons button {
+            flex: 1;
+            padding: 10px 16px;
+            font-size: 0.85rem;
+        }
+        
+        .score {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 30px 0;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 40px 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .nav-tabs {
+                padding: 0 10px;
+            }
+            
+            .nav-tab {
+                padding: 16px 12px;
+                font-size: 0.85rem;
+                min-width: 120px;
+            }
+            
+            h2 {
+                font-size: 1.5rem;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <h1>🤖 Recommendation Engine</h1>
+                <p>AI-powered personalized product recommendations</p>
+            </div>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('auth')">Authentication</button>
+            <button class="nav-tab" onclick="switchTab('recommendations')">Get Recommendations</button>
+            <button class="nav-tab" onclick="switchTab('feedback')">Submit Feedback</button>
+            <button class="nav-tab" onclick="switchTab('ab-testing')">A/B Testing</button>
+            <button class="nav-tab" onclick="switchTab('analytics')">Analytics</button>
+        </div>
+        
+        <div class="content">
+            <!-- Authentication Tab -->
+            <div id="auth" class="tab-content active">
+                <h2>🔐 User Authentication</h2>
+                <p>Sign in to access personalized recommendations and feedback features</p>
+                <div id="authAlert"></div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email" value="sam@example.com" placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password" value="pass12345" placeholder="Enter password">
+                    </div>
+                </div>
+                
+                <button onclick="login()">Sign In</button>
+                
+                <div id="authStatus" style="margin-top: 30px; padding: 20px; background: var(--light); border-radius: 8px; border: 1px solid var(--border); display: none;">
+                    <strong style="color: var(--primary);">✓ Authentication Status:</strong> <span id="authStatusText" style="color: var(--text-muted); margin-left: 8px;"></span>
+                </div>
+            </div>
+            
+            <!-- Recommendations Tab -->
+            <div id="recommendations" class="tab-content">
+                <h2>🎯 Personalized Recommendations</h2>
+                <p>Get AI-powered product suggestions tailored to your preferences</p>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Number of Recommendations</label>
+                        <input type="number" id="topK" value="5" min="1" max="20">
+                    </div>
+                </div>
+                
+                <button onclick="getRecommendations()">Get Recommendations</button>
+                
+                <div class="loading" id="recLoading">
+                    <div class="spinner"></div>
+                    <p style="color: var(--text-muted); margin-top: 15px;">Loading recommendations...</p>
+                </div>
+                
+                <div id="recommendationsResults" style="margin-top: 30px;"></div>
+            </div>
+            
+            <!-- Feedback Tab -->
+            <div id="feedback" class="tab-content">
+                <h2>💬 Submit Feedback</h2>
+                <p>Help us improve by sharing your thoughts on products</p>
+                <div id="feedbackAlert"></div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Product ID</label>
+                        <input type="number" id="feedbackProductId" placeholder="e.g., 1, 2, 3">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Feedback Type</label>
+                        <select id="feedbackType">
+                            <option value="relevant">✓ Relevant</option>
+                            <option value="irrelevant">✗ Irrelevant</option>
+                            <option value="loved">❤️ Loved</option>
+                            <option value="hated">👎 Hated</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Rating (1-5 Stars)</label>
+                        <input type="number" id="feedbackRating" min="1" max="5" placeholder="⭐ (optional)">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Your Comment</label>
+                    <textarea id="feedbackComment" rows="4" placeholder="Share your thoughts about this product..."></textarea>
+                </div>
+                
+                <button onclick="submitFeedback()">Submit Feedback</button>
+                
+                <div id="userFeedback" style="margin-top: 40px;"></div>
+            </div>
+            
+            <!-- A/B Testing Tab -->
+            <div id="ab-testing" class="tab-content">
+                <h2>🧪 A/B Testing</h2>
+                <p>Compare different recommendation algorithms to find the best approach</p>
+                <div id="abAlert"></div>
+                
+                <div class="divider"></div>
+                
+                <h3>Create New Test</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Test Name</label>
+                        <input type="text" id="testName" placeholder="e.g., test-v1-vs-v2">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Variant A</label>
+                        <input type="text" id="variantA" value="collaborative" placeholder="Algorithm name">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Variant B</label>
+                        <input type="text" id="variantB" value="hybrid" placeholder="Algorithm name">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="testDescription" rows="3" placeholder="Describe the test purpose and expected outcomes..."></textarea>
+                </div>
+                
+                <button onclick="createABTest()">Create A/B Test</button>
+                
+                <div id="abTests" style="margin-top: 40px;"></div>
+            </div>
+            
+            <!-- Analytics Tab -->
+            <div id="analytics" class="tab-content">
+                <h2>📊 Analytics & Insights</h2>
+                <p>View performance metrics and user engagement statistics</p>
+                
+                <h3>Feedback Analytics</h3>
+                <button onclick="getFeedbackAnalytics()" style="margin-bottom: 30px;">Load Analytics</button>
+                
+                <div id="analyticsResults" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        let token = localStorage.getItem('token');
+        
+        // Tab switching with smoother interaction
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Authentication
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const alertDiv = document.getElementById('authAlert');
+            
+            if (!email || !password) {
+                showAlert(alertDiv, 'Please enter email and password', 'error');
+                return;
+            }
+            
+            const username = email.includes('@') ? email.split('@')[0] : email;
+            
+            try {
+                const response = await fetch(`${API_BASE}/token`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+                });
+                
+                if (!response.ok) throw new Error('Invalid credentials');
+                
+                const data = await response.json();
+                token = data.access_token;
+                localStorage.setItem('token', token);
+                
+                showAlert(alertDiv, '✓ Login successful!', 'success');
+                document.getElementById('authStatus').style.display = 'block';
+                document.getElementById('authStatusText').textContent = '✓ Authenticated';
+            } catch (error) {
+                showAlert(alertDiv, error.message, 'error');
+            }
+        }
+        
+        // Show alerts with better styling
+        function showAlert(element, message, type) {
+            element.innerHTML = `<div class="alert ${type}">${message}</div>`;
+        }
+        
+        // Get Recommendations
+        async function getRecommendations() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            const topK = document.getElementById('topK').value;
+            const loading = document.getElementById('recLoading');
+            const results = document.getElementById('recommendationsResults');
+            
+            if (topK < 1 || topK > 20) {
+                results.innerHTML = '<div class="alert error">Please enter a number between 1 and 20</div>';
+                return;
+            }
+            
+            loading.style.display = 'block';
+            results.innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/recommendations`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: 1,
+                        num_recommendations: parseInt(topK),
+                        exclude_purchased: false
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to fetch recommendations');
+                
+                const data = await response.json();
+                let html = '';
+                
+                if (data.recommendations && data.recommendations.length > 0) {
+                    data.recommendations.forEach((rec, idx) => {
+                        html += `
+                            <div class="recommendation-item">
+                                <h4>#${idx + 1} — ${rec.product_name || 'Product ' + rec.product_id}</h4>
+                                <p>${rec.description || 'Premium product recommendation'}</p>
+                                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                    <span class="score">Score: ${(rec.score * 100).toFixed(1)}%</span>
+                                    <div class="recommendation-buttons" style="flex: 1;">
+                                        <button onclick="recordFeedback(${rec.product_id})" style="flex: 1;">Rate Product</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html = '<div class="alert error">No recommendations available</div>';
+                }
+                
+                results.innerHTML = html;
+            } catch (error) {
+                results.innerHTML = `<div class="alert error">❌ ${error.message}</div>`;
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        // Submit Feedback
+        async function submitFeedback() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            const productId = document.getElementById('feedbackProductId').value;
+            const feedbackType = document.getElementById('feedbackType').value;
+            const rating = document.getElementById('feedbackRating').value;
+            const comment = document.getElementById('feedbackComment').value;
+            const alertDiv = document.getElementById('feedbackAlert');
+            
+            if (!productId) {
+                showAlert(alertDiv, 'Please enter a product ID', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/feedback`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        product_id: parseInt(productId),
+                        feedback_type: feedbackType,
+                        rating: rating ? parseInt(rating) : null,
+                        feedback_text: comment
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to submit feedback');
+                
+                showAlert(alertDiv, '✓ Feedback submitted successfully!', 'success');
+                document.getElementById('feedbackProductId').value = '';
+                document.getElementById('feedbackComment').value = '';
+                document.getElementById('feedbackRating').value = '';
+                
+                setTimeout(() => loadUserFeedback(), 1000);
+            } catch (error) {
+                showAlert(alertDiv, error.message, 'error');
+            }
+        }
+        
+        // Load User Feedback
+        async function loadUserFeedback() {
+            if (!token) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/feedback/user/1`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) return;
+                
+                const feedback = await response.json();
+                const container = document.getElementById('userFeedback');
+                
+                if (feedback.length > 0) {
+                    let html = '<h3>Your Recent Feedback</h3>';
+                    html += '<div class="grid">';
+                    feedback.slice(0, 6).forEach(f => {
+                        const typeEmoji = {
+                            'relevant': '✓',
+                            'irrelevant': '✗',
+                            'loved': '❤️',
+                            'hated': '👎'
+                        }[f.feedback_type] || '•';
+                        
+                        html += `
+                            <div class="card">
+                                <h4>Product #${f.product_id}</h4>
+                                <div style="margin-bottom: 12px;">
+                                    <span class="metric">${typeEmoji} ${f.feedback_type}</span>
+                                    ${f.rating ? `<span class="metric">⭐ ${f.rating}/5</span>` : ''}
+                                </div>
+                                <p>${f.feedback_text || 'No comment provided'}</p>
+                                <small style="color: var(--text-muted);">${new Date(f.timestamp).toLocaleDateString()}</small>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Failed to load feedback:', error);
+            }
+        }
+        
+        // Create A/B Test
+        async function createABTest() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            const testName = document.getElementById('testName').value;
+            const variantA = document.getElementById('variantA').value;
+            const variantB = document.getElementById('variantB').value;
+            const description = document.getElementById('testDescription').value;
+            const alertDiv = document.getElementById('abAlert');
+            
+            if (!testName || !variantA || !variantB) {
+                showAlert(alertDiv, 'Please fill in all required fields', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/ab-tests`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        test_name: testName,
+                        variant_a: variantA,
+                        variant_b: variantB,
+                        description: description
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to create test');
+                
+                showAlert(alertDiv, '✓ A/B test created successfully!', 'success');
+                document.getElementById('testName').value = '';
+                document.getElementById('testDescription').value = '';
+                
+                setTimeout(() => loadABTests(), 1000);
+            } catch (error) {
+                showAlert(alertDiv, error.message, 'error');
+            }
+        }
+        
+        // Load A/B Tests
+        async function loadABTests() {
+            if (!token) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/ab-tests/1`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) return;
+                
+                const test = await response.json();
+                const container = document.getElementById('abTests');
+                
+                let html = `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px;">
+                            <div>
+                                <h4 style="margin-bottom: 8px;">${test.test_name}</h4>
+                                <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">${test.description || 'A/B testing comparison'}</p>
+                            </div>
+                            <span class="status ${test.status}">${test.status}</span>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                            <div style="padding: 16px; background: var(--light); border-radius: 8px; border-left: 3px solid var(--primary);">
+                                <h4 style="margin-bottom: 12px;">Variant A</h4>
+                                <p style="color: var(--text-muted); margin-bottom: 12px;">${test.variant_a}</p>
+                                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                    <div>
+                                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">CTR</div>
+                                        <div class="metric-value" style="font-size: 1.5rem;">${(test.variant_a_ctr * 100).toFixed(1)}%</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Clicks</div>
+                                        <div class="metric-value" style="font-size: 1.5rem;">${test.variant_a_clicks || 0}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="padding: 16px; background: var(--light); border-radius: 8px; border-left: 3px solid var(--secondary);">
+                                <h4 style="margin-bottom: 12px;">Variant B</h4>
+                                <p style="color: var(--text-muted); margin-bottom: 12px;">${test.variant_b}</p>
+                                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                    <div>
+                                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">CTR</div>
+                                        <div class="metric-value" style="font-size: 1.5rem; color: var(--secondary);">${(test.variant_b_ctr * 100).toFixed(1)}%</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Clicks</div>
+                                        <div class="metric-value" style="font-size: 1.5rem; color: var(--secondary);">${test.variant_b_clicks || 0}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Failed to load tests:', error);
+            }
+        }
+        
+        // Get Feedback Analytics
+        async function getFeedbackAnalytics() {
+            if (!token) {
+                alert('Please login first');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/feedback/analytics/1`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load analytics');
+                
+                const analytics = await response.json();
+                const results = document.getElementById('analyticsResults');
+                
+                let html = '<div class="grid">';
+                html += `
+                    <div class="card">
+                        <h3 style="margin: 0 0 16px 0;">📊 Total Feedback</h3>
+                        <div class="metric-value">${analytics.total_feedback}</div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin: 0 0 16px 0;">✅ Relevant</h3>
+                        <div class="metric-value">${analytics.relevant_count}</div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin: 0 0 16px 0;">❌ Irrelevant</h3>
+                        <div class="metric-value">${analytics.irrelevant_count}</div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin: 0 0 16px 0;">⭐ Average Rating</h3>
+                        <div class="metric-value">${analytics.average_rating.toFixed(2)} / 5</div>
+                    </div>
+                `;
+                html += '</div>';
+                
+                results.innerHTML = html;
+            } catch (error) {
+                document.getElementById('analyticsResults').innerHTML = `<div class="alert error">❌ ${error.message}</div>`;
+            }
+        }
+        
+        // Record Feedback from Recommendation
+        function recordFeedback(productId) {
+            document.getElementById('feedbackProductId').value = productId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('feedback').classList.add('active');
+            document.querySelectorAll('.nav-tab')[2].classList.add('active');
+        }
+        
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            if (token) {
+                document.getElementById('authStatus').style.display = 'block';
+                document.getElementById('authStatusText').textContent = '✓ Authenticated (from cache)';
+            }
+        });
+    </script>
+</body>
+</html>
