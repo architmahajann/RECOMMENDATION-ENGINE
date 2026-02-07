@@ -375,7 +375,7 @@ The system is designed to scale:
 4. **Async Processing**: Celery task queue
 5. **Load Balancing**: Nginx/AWS ALB
 
-## 🤝 Contributing
+##  Contributing
 
 Contributions are welcome! Please:
 1. Fork the repository
@@ -395,7 +395,7 @@ For issues and questions:
 - Documentation: [Link to docs]
 - Email: support@example.com
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - TensorFlow/Keras for deep learning
 - FastAPI for the web framework
@@ -406,5 +406,6 @@ For issues and questions:
 ---
 
 **Built with ❤️ for production e-commerce applications**
-#   R E C O M M E N D A T I O N - E N G I N E  
+#   R E C O M M E N D A T I O N - E N G I N E 
+ 
  
